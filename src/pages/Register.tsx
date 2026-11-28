@@ -1,17 +1,36 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { IonCard, IonButton, IonItem, IonInput, IonCardContent, IonCardHeader, IonCardTitle, IonHeader, IonToolbar, IonButtons, IonMenuButton, IonTitle, IonText } from '@ionic/react';
-import { useNavigate } from 'react-router-dom';
-import { saveRegistration } from '../data/registrationStorage';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { getRegistrations, saveRegistration, updateRegistration } from '../data/registrationStorage';
 import './Register.css';
 
 const Register: React.FC = () => {
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const editIndex = Number(searchParams.get('edit'));
+    const isEditing = searchParams.has('edit') && Number.isInteger(editIndex) && editIndex >= 0;
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [passwordConfirmation, setPasswordConfirmation] = useState('');
     const [phone, setPhone] = useState('');
     const [passwordError, setPasswordError] = useState('');
+
+    useEffect(() => {
+        if (!isEditing) {
+            return;
+        }
+
+        const registration = getRegistrations()[editIndex];
+        if (!registration) {
+            navigate('/cadastrados');
+            return;
+        }
+
+        setName(registration.name);
+        setEmail(registration.email);
+        setPhone(registration.phone);
+    }, [editIndex, isEditing, navigate]);
 
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -22,7 +41,11 @@ const Register: React.FC = () => {
         }
 
         setPasswordError('');
-        saveRegistration({ name, email, phone });
+        if (isEditing) {
+            updateRegistration(editIndex, { name, email, phone });
+        } else {
+            saveRegistration({ name, email, phone });
+        }
         navigate('/cadastrados');
     };
 
@@ -33,14 +56,16 @@ const Register: React.FC = () => {
                     <IonButtons slot="start">
                         <IonMenuButton />
                     </IonButtons>
-                    <IonTitle>Register</IonTitle>
+                    <IonTitle>{isEditing ? 'Editar cadastro' : 'Register'}</IonTitle>
                 </IonToolbar>
             </IonHeader>
 
             <form onSubmit={handleSubmit}>
                 <IonCard>
                     <IonCardHeader>
-                        <IonCardTitle color="success">Cadastro de informações</IonCardTitle>
+                        <IonCardTitle color="success">
+                            {isEditing ? 'Atualizar informações' : 'Cadastro de informações'}
+                        </IonCardTitle>
                     </IonCardHeader>
 
                     <IonCardContent>
@@ -51,10 +76,10 @@ const Register: React.FC = () => {
                             <IonInput required type="email" label="E-mail" labelPlacement="floating" placeholder="Insira o seu e-mail" value={email} onIonInput={(event) => setEmail(event.detail.value ?? '')}></IonInput>
                         </IonItem>
                         <IonItem>
-                            <IonInput required type="password" label="Senha" labelPlacement="floating" placeholder="Insira a sua senha" value={password} onIonInput={(event) => setPassword(event.detail.value ?? '')}></IonInput>
+                            <IonInput required={!isEditing} type="password" label="Senha" labelPlacement="floating" placeholder={isEditing ? 'Deixe em branco para manter a senha' : 'Insira a sua senha'} value={password} onIonInput={(event) => setPassword(event.detail.value ?? '')}></IonInput>
                         </IonItem>
                         <IonItem>
-                            <IonInput required type="password" label="Confirme sua senha" labelPlacement="floating" placeholder="Confirme a sua senha" value={passwordConfirmation} onIonInput={(event) => setPasswordConfirmation(event.detail.value ?? '')}></IonInput>
+                            <IonInput required={!isEditing} type="password" label="Confirme sua senha" labelPlacement="floating" placeholder={isEditing ? 'Deixe em branco para manter a senha' : 'Confirme a sua senha'} value={passwordConfirmation} onIonInput={(event) => setPasswordConfirmation(event.detail.value ?? '')}></IonInput>
                         </IonItem>
                         <IonItem>
                             <IonInput required type="tel" label="Telefone" labelPlacement="floating" placeholder="Insira o seu telefone" value={phone} onIonInput={(event) => setPhone(event.detail.value ?? '')}></IonInput>
